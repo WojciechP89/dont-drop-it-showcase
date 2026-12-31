@@ -1,4 +1,5 @@
 """Exercise the public HTML as a player. No Unity install or network required."""
+import re
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,12 @@ URL = "https://arcade.test/dont-drop-it-showcase/"
 
 def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    # Keep English selectors stable on a Polish Mac. The touch test overrides it.
+    return {**browser_context_args, "locale": "en-US"}
 
 
 @pytest.fixture
@@ -25,15 +32,25 @@ def arcade(page: Page) -> Page:
 
 
 def test_downloaded_file_works_offline(page: Page):
+    # WebKit's offline switch can block even file:// navigation. Deny HTTP(S)
+    # from the start, then also switch the context offline for the round.
+    external_requests = []
+
+    def block_network(route):
+        external_requests.append(route.request.url)
+        route.abort()
+
+    page.context.route(re.compile(r"^https?://"), block_network)
     page.clock.install(time="2026-01-01T10:00:00Z")
-    page.context.set_offline(True)
     page.goto(DEMO.as_uri())
+    page.context.set_offline(True)
     page.clock.pause_at("2026-01-01T10:01:00Z")
     button(page, "Play").click()
     expect(page.locator("#attempt")).to_have_text("1 / 8")
     button(page, "Pause").click()
     button(page, "Home").click()
     expect(button(page, "Play")).to_be_visible()
+    assert external_requests == []
 
 
 @pytest.mark.parametrize(
