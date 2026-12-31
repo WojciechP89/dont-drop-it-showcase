@@ -31,3 +31,45 @@ jobs:
 
       - name: Verify that the tests catch the injected 2,000 ms defect
         run: python verify_fault.py
+
+  browsers:
+    name: Playwright / ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Check out the public example
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Playwright and the selected browser
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Exercise the arcade and the timing lab
+        run: |
+          python -m pytest -v e2e --browser ${{ matrix.browser }} \
+            --tracing=retain-on-failure --screenshot=only-on-failure \
+            --junitxml=reports/results.xml
+
+      - name: Save JUnit results and any failure evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timing-qa-${{ matrix.browser }}
+          path: |
+            reports/results.xml
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn

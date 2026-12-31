@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+.qa-tools/
+.venv/
+.pytest_cache/
+test-results/
+playwright-report/
