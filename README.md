@@ -43,5 +43,3 @@ extra point. Exit code 1 is expected for this run.
 Explicit timestamps let the same inputs run without sleeps or a device.
 These tests check a simplified scoring rule. Sensor accuracy, rendering,
 pause and resume on a real phone remain separate checks.
-
-Test design and code were prepared with AI assistance.
